@@ -1,0 +1,181 @@
+<div th:fragment="stock">
+  <div class="container my-5">
+    <h2 class="text-success fw-bold mb-4">Stock Management</h2>
+
+    <div class="mb-3">
+      <button class="btn btn-success me-2" onclick="openIncreaseModal()">Increase Stock</button>
+      <button class="btn btn-warning" onclick="openDecreaseModal()">Decrease Stock</button>
+    </div>
+
+    <table class="table table-bordered table-hover">
+      <thead class="table-secondary">
+      <tr>
+        <th>ID</th>
+        <th>Product</th>
+        <th>Quantity</th>
+        <th>Supplier</th>
+        <th>Date</th>
+        <th>Action</th>
+      </tr>
+      </thead>
+      <tbody id="stockTableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Increase Stock Modal -->
+  <div class="modal fade" id="increaseModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title">Increase Stock</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label>Product</label>
+            <select id="increaseProductId" class="form-select"></select>
+          </div>
+          <div class="mb-3">
+            <label>Quantity</label>
+            <input type="number" id="increaseQty" class="form-control" value="1" min="1">
+          </div>
+          <div class="mb-3">
+            <label>Supplier Name</label>
+            <input type="text" id="increaseSupplier" class="form-control" placeholder="Enter supplier name">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-success" onclick="confirmIncrease()">Increase</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Decrease Stock Modal -->
+  <div class="modal fade" id="decreaseModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-warning text-dark">
+          <h5 class="modal-title">Decrease Stock</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label>Product</label>
+            <select id="decreaseProductId" class="form-select"></select>
+          </div>
+          <div class="mb-3">
+            <label>Quantity</label>
+            <input type="number" id="decreaseQty" class="form-control" value="1" min="1">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-warning" onclick="confirmDecrease()">Decrease</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let increaseModal, decreaseModal;
+
+    document.addEventListener("DOMContentLoaded", function(){
+      increaseModal = new bootstrap.Modal(document.getElementById("increaseModal"));
+      decreaseModal = new bootstrap.Modal(document.getElementById("decreaseModal"));
+      loadStockRecords();
+      loadProductOptions();
+    });
+
+    function loadStockRecords(){
+      fetch("/api/stock/list")
+              .then(res=>res.json())
+              .then(data=>{
+                const tbody = document.getElementById("stockTableBody");
+                tbody.innerHTML = "";
+                data.forEach(s=>{
+                  tbody.innerHTML += `
+              <tr>
+                <td>${s.id}</td>
+                <td>${s.product.name}</td>
+                <td>${s.quantity}</td>
+                <td>${s.supplierName || '-'}</td>
+                <td>${new Date(s.createdAt).toLocaleString()}</td>
+                <td>
+                  <button class="btn btn-sm btn-danger" onclick="revertStock(${s.product.id},${s.quantity})">Revert</button>
+                </td>
+              </tr>
+            `;
+                });
+              });
+    }
+
+    function loadProductOptions(){
+      fetch("/api/product/list")
+              .then(res=>res.json())
+              .then(data=>{
+                const inc = document.getElementById("increaseProductId");
+                const dec = document.getElementById("decreaseProductId");
+                inc.innerHTML = "";
+                dec.innerHTML = "";
+                data.forEach(p=>{
+                  inc.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+                  dec.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+                });
+              });
+    }
+
+    function openIncreaseModal(){
+      document.getElementById("increaseQty").value = 1;
+      document.getElementById("increaseSupplier").value = "";
+      increaseModal.show();
+    }
+
+    function openDecreaseModal(){
+      document.getElementById("decreaseQty").value = 1;
+      decreaseModal.show();
+    }
+
+    function confirmIncrease(){
+      const productId = document.getElementById("increaseProductId").value;
+      const qty = parseInt(document.getElementById("increaseQty").value);
+      const supplier = document.getElementById("increaseSupplier").value.trim();
+
+      if(qty <= 0){ alert("Quantity must be > 0"); return; }
+      fetch(`/api/stock/increase?productId=${productId}&quantity=${qty}&supplierName=${encodeURIComponent(supplier)}`, {method:"POST"})
+              .then(res=>res.text())
+              .then(msg=>{
+                alert(msg);
+                increaseModal.hide();
+                loadStockRecords();
+                if(typeof loadProducts === "function") loadProducts();
+              });
+    }
+
+    function confirmDecrease(){
+      const productId = document.getElementById("decreaseProductId").value;
+      const qty = parseInt(document.getElementById("decreaseQty").value);
+
+      if(qty <= 0){ alert("Quantity must be > 0"); return; }
+      fetch(`/api/stock/decrease?productId=${productId}&quantity=${qty}`, {method:"POST"})
+              .then(res=>res.text())
+              .then(msg=>{
+                alert(msg);
+                decreaseModal.hide();
+                loadStockRecords();
+                if(typeof loadProducts === "function") loadProducts();
+              });
+    }
+
+    function revertStock(productId, currentQty){
+      fetch(`/api/stock/decrease?productId=${productId}&quantity=${currentQty}`, {method:"POST"})
+              .then(res=>res.text())
+              .then(msg=>{
+                alert(msg);
+                loadStockRecords();
+                if(typeof loadProducts === "function") loadProducts();
+              });
+    }
+  </script>
+</div>

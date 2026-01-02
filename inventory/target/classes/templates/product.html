@@ -1,0 +1,129 @@
+<div th:fragment="product">
+    <div class="container my-5">
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="text-success fw-bold">Product Management</h2>
+            <button class="btn btn-success" onclick="openAddProductModal()">+ Add Product</button>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-success">
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Stock</th>
+                        <th width="180">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody id="productTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div class="modal fade" id="productModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="productModalTitle">Add Product</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="productId">
+                    <div class="mb-3">
+                        <label class="form-label">Product Name</label>
+                        <input type="text" id="productName" class="form-control" placeholder="Enter product name">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Stock</label>
+                        <input type="number" id="productStock" class="form-control" placeholder="Enter stock" value="0">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-success" onclick="saveProduct()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let productModal;
+        let isEditMode = false;
+
+        // Wait for DOM to load
+        document.addEventListener("DOMContentLoaded", function(){
+            productModal = new bootstrap.Modal(document.getElementById("productModal"));
+            loadProducts();
+        });
+
+        function loadProducts(){
+            fetch("/api/product/list")
+                .then(res=>res.json())
+                .then(data=>{
+                    const tbody=document.getElementById("productTableBody");
+                    tbody.innerHTML="";
+                    data.forEach(p=>{
+                        const safeName=p.name.replace(/`/g,'\\`');
+                        tbody.innerHTML+=`
+                    <tr>
+                        <td>${p.id}</td>
+                        <td>${safeName}</td>
+                        <td>${p.stock}</td>
+                        <td>
+                            <button class="btn btn-sm btn-warning me-1" onclick="openEditProductModal(${p.id},\`${safeName}\`,${p.stock})">Edit</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">Delete</button>
+                        </td>
+                    </tr>`;
+                    });
+                });
+        }
+
+        function openAddProductModal(){
+            isEditMode=false;
+            document.getElementById("productModalTitle").innerText="Add Product";
+            document.getElementById("productId").value="";
+            document.getElementById("productName").value="";
+            document.getElementById("productStock").value=0;
+            productModal.show();
+        }
+
+        function openEditProductModal(id,name,stock){
+            isEditMode=true;
+            document.getElementById("productModalTitle").innerText="Edit Product";
+            document.getElementById("productId").value=id;
+            document.getElementById("productName").value=name;
+            document.getElementById("productStock").value=stock;
+            productModal.show();
+        }
+
+        function saveProduct(){
+            const name=document.getElementById("productName").value.trim();
+            const stock=document.getElementById("productStock").value||0;
+            if(!name){ alert("Product name required"); return; }
+
+            if(isEditMode){
+                const id=document.getElementById("productId").value;
+                fetch(`/api/product/edit/${id}?name=${encodeURIComponent(name)}`, {method:"PUT"})
+                    .then(res=>res.text())
+                    .then(msg=>{ alert(msg); productModal.hide(); loadProducts(); });
+            } else {
+                fetch(`/api/product/add?name=${encodeURIComponent(name)}`, {method:"POST"})
+                    .then(res=>res.text())
+                    .then(msg=>{ alert(msg); productModal.hide(); loadProducts(); });
+            }
+        }
+
+        function deleteProduct(id){
+            if(!confirm("Are you sure?")) return;
+            fetch(`/api/product/delete/${id}`, {method:"DELETE"})
+                .then(res=>res.text())
+                .then(msg=>{ alert(msg); loadProducts(); });
+        }
+    </script>
+</div>
+
+

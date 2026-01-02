@@ -1,0 +1,60 @@
+
+<div th:fragment="dashboard">
+    <div class="container my-5" id="dashboard">
+
+        <!-- Dashboard Title -->
+        <h2 class="text-success fw-bold mb-4 text-center" style="padding-right:105px">
+            <u>My Business Panel</u>
+        </h2>
+
+        <!-- SUMMARY CARDS -->
+        <div class="row g-5 align-center">
+
+            <!-- Total Stock Card -->
+            <div class="col-md-4">
+                <div class="card card-summary p-4 text-center" id="totalStockCard">
+                    <h5 class="text-secondary">Total Stock</h5>
+                    <h2 class="text-success">0</h2>
+                </div>
+            </div>
+
+            <!-- Total Products Card -->
+            <div class="col-md-4">
+                <div class="card card-summary p-4 text-center" id="totalProductsCard">
+                    <h5 class="text-secondary">Total Products</h5>
+                    <h2 class="text-success">0</h2>
+                </div>
+            </div>
+
+            <!-- Low Stock Alert Card -->
+            <div class="col-md-4">
+                <div class="card card-summary p-4 text-center" id="lowStockCard">
+                    <h5 class="text-secondary">Low Stock Alert</h5>
+                    <h2 class="text-danger">0</h2>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ✅ SCRIPT MUST BE INSIDE FRAGMENT -->
+    <script>
+        function loadDashboard() {
+            fetch("/api/dashboard/overview")
+                .then(res => {
+                    if (!res.ok) {
+                        throw new Error("API error: " + res.status);
+                    }
+                    return res.json();
+                })
+                .then(data => {
+                    document.querySelector("#totalStockCard h2").textContent = data.totalStock ?? 0;
+                    document.querySelector("#totalProductsCard h2").textContent = data.totalProducts ?? 0;
+                    document.querySelector("#lowStockCard h2").textContent = data.lowStockProducts ?? 0;
+                })
+                .catch(err => console.error("Dashboard load error:", err));
+        }
+
+        document.addEventListener("DOMContentLoaded", loadDashboard);
+    </script>
+</div>

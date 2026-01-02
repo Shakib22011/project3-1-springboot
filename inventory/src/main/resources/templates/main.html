@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Main Page</title>
+
+    <!-- =================== Bootstrap CSS =================== -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- =================== Global Styles =================== -->
+    <style>
+
+        /* =================== Navbar CSS (For reference) =================== */
+        .navbar{
+            background:linear-gradient(135deg,#16a34a,#22c55e);
+        }
+        .nav-link{
+            color:white !important;
+            font-weight:600;
+            margin-right:15px;
+        }
+        .nav-link:hover{
+            text-decoration:underline;
+        }
+        .profile-box{
+            cursor:pointer;
+            color:white;
+            display:flex;
+            align-items:center;
+            gap:8px;
+        }
+        #profileMenu{
+            position:absolute;
+            right:20px;
+            top:65px;
+            background:white;
+            width:260px;
+            border-radius:15px;
+            box-shadow:0 10px 25px rgba(0,0,0,.2);
+            display:none;
+            z-index:1000;
+        }
+        /* ==================================================================== */
+
+        /*dashboard CSS*/
+
+         .card-summary {
+             border: none;
+             border-radius: 18px;
+             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+             height:200px;
+             width:300px;
+         }
+        .card-summary h5 {
+            color: #065f46;
+            font-weight: 600;
+        }
+        .card-summary h2 {
+            font-weight: 700;
+            margin-top: 10px;
+        }
+        /*dashboard css ends */
+        body{
+            background:#f0fdf4;
+            font-family:Segoe UI,sans-serif;
+        }
+
+    </style>
+</head>
+<body>
+
+<!-- =================== Navbar Include =================== -->
+<div th:replace="navbar :: navbar"></div>
+
+<!-- Dashboard Include -->
+<div th:replace="dashboard :: dashboard"></div>
+
+
+
+<div th:replace="product :: product"></div>
+
+
+
+
+
+<!-- =================== Global Scripts =================== -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // =================== Navbar Profile Dropdown ===================
+    function toggleProfile(){
+        const menu = document.getElementById("profileMenu");
+        menu.style.display = menu.style.display === "block" ? "none" : "block";
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener("click", function(e){
+        const menu = document.getElementById("profileMenu");
+        const profile = document.querySelector(".profile-box");
+        if(menu && !menu.contains(e.target) && !profile.contains(e.target)){
+            menu.style.display = "none";
+        }
+    });
+
+    function logoutUser() {
+        fetch("/api/auth/logout", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            }
+        }).then(() => {
+            // logout success, redirect to login page
+            window.location.href = "/login.html";
+        }).catch(err => {
+            console.error("Logout failed:", err);
+        });
+    }
+    // =================== Initialize all pages ===================
+    document.addEventListener("DOMContentLoaded", function() {
+        // if(typeof initCategoryPage === "function") initCategoryPage();
+        if(typeof initProductPage === "function") initProductPage();
+        if(typeof initStockPage === "function") initStockPage();
+        if(typeof loadDashboard === "function") loadDashboard();
+    });
+
+</script>
+<!--<div th:replace="category :: category"></div>-->
+
+<div th:replace="stock :: stock"></div>
+
+</body>
+</html>
